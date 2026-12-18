@@ -1,0 +1,151 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Lab Request Queue{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Diagnostic Workflow Queue</h2>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Track requests through collection, processing, dynamic result entry, and verification.</div>
+        </div>
+        <a href="{% url 'demo:create_lab_request' %}" class="btn btn-primary btn-sm">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            New Lab Order
+        </a>
+    </div>
+
+    <!-- Status Tabs -->
+    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+        <a href="{% url 'demo:lab_request_list' %}?status=pending" class="btn btn-sm {% if status == 'pending' %}btn-primary{% else %}btn-secondary{% endif %}">
+            1. Pending Collection
+        </a>
+        <a href="{% url 'demo:lab_request_list' %}?status=sample_collected" class="btn btn-sm {% if status == 'sample_collected' %}btn-primary{% else %}btn-secondary{% endif %}">
+            2. Sample Collected
+        </a>
+        <a href="{% url 'demo:lab_request_list' %}?status=in_progress" class="btn btn-sm {% if status == 'in_progress' %}btn-primary{% else %}btn-secondary{% endif %}">
+            3. Result Entry / In Progress
+        </a>
+        <a href="{% url 'demo:lab_request_list' %}?status=completed" class="btn btn-sm {% if status == 'completed' %}btn-primary{% else %}btn-secondary{% endif %}">
+            4. Completed Reports
+        </a>
+    </div>
+
+    <!-- Filter Bar -->
+    <form method="get" action="{% url 'demo:lab_request_list' %}" style="margin-bottom: 1.5rem;">
+        <input type="hidden" name="status" value="{{ status }}">
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end;">
+            <div style="flex: 2; min-width: 300px;">
+                <label class="form-label">Search (Request ID, Patient Name, Phone, Barcode)</label>
+                <input type="text" name="search" class="form-control" placeholder="Type Request ID, Patient Name, Phone, or Barcode..." value="{{ search|default:'' }}" style="font-size: 0.95rem;">
+            </div>
+            <div style="min-width: 150px;">
+                <label class="form-label">Priority Level</label>
+                <select name="priority" class="form-select">
+                    <option value="">All Priorities</option>
+                    <option value="stat" {% if priority == 'stat' %}selected{% endif %}>STAT Emergency</option>
+                    <option value="urgent" {% if priority == 'urgent' %}selected{% endif %}>Urgent</option>
+                    <option value="routine" {% if priority == 'routine' %}selected{% endif %}>Routine</option>
+                </select>
+            </div>
+            <div style="min-width: 200px;">
+                <label class="form-label">Ordering Doctor</label>
+                <select name="doctor" class="form-select">
+                    <option value="">All Doctors</option>
+                    {% for doc in doctors %}
+                        <option value="{{ doc.id }}" {% if doctor_id == doc.id|stringformat:"s" %}selected{% endif %}>Dr. {{ doc.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="min-width: 150px;">
+                <label class="form-label">Request Date From</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from|default:'' }}">
+            </div>
+            <div style="min-width: 150px;">
+                <label class="form-label">Request Date To</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to|default:'' }}">
+            </div>
+            <button type="submit" class="btn btn-secondary">Filter</button>
+            {% if search or priority or doctor_id or date_from or date_to %}
+                <a href="{% url 'demo:lab_request_list' %}?status={{ status }}" class="btn btn-secondary">Clear Filters</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if requests %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Request ID</th>
+                        <th>Patient Info</th>
+                        <th>Ordering Doctor</th>
+                        <th>Priority</th>
+                        <th>Tests Requested</th>
+                        <th>Date & Time</th>
+                        <th>Workflow Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in requests %}
+                        <tr>
+                            <td style="font-weight: 700; color: var(--primary);">{{ req.request_id }}</td>
+                            <td>
+                                <div><strong style="color: var(--text-main);">{{ req.patient.first_name }} {{ req.patient.last_name }}</strong></div>
+                                <div style="font-size: 0.75rem; color: var(--text-dim);">Patient ID: {{ req.patient.patient_id }}</div>
+                            </td>
+                            <td>
+                                {% if req.doctor %}
+                                    <span style="color: var(--accent-purple); font-weight: 500;">Dr. {{ req.doctor.name }}</span>
+                                {% else %}
+                                    <span style="color: var(--text-dim);">Walk-in Patient</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.priority == 'stat' %}
+                                    <span class="badge badge-stat">STAT Emergency</span>
+                                {% elif req.priority == 'urgent' %}
+                                    <span class="badge badge-pending">Urgent</span>
+                                {% else %}
+                                    <span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--border-color);">Routine</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="font-size: 0.825rem; font-weight: 500;">
+                                    {{ req.request_items.count }} item(s) ordered
+                                </div>
+                            </td>
+                            <td style="font-size: 0.8rem; color: var(--text-muted);">{{ req.created_at|date:"M d, H:i" }}</td>
+                            <td>
+                                {% if req.status == 'pending' %}
+                                    <a href="{% url 'demo:collect_specimen' request_id=req.request_id %}" class="btn btn-primary btn-sm">
+                                        Collect Sample
+                                    </a>
+                                {% elif req.status == 'sample_collected' %}
+                                    <a href="{% url 'demo:start_processing' request_id=req.request_id %}" class="btn btn-success btn-sm">
+                                        Start Test Processing
+                                    </a>
+                                {% elif req.status == 'in_progress' %}
+                                    <a href="{% url 'demo:enter_results' request_id=req.request_id %}" class="btn btn-primary btn-sm" style="background: var(--accent-purple); border: none;">
+                                        Enter Results
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'demo:lab_request_detail' request_id=req.request_id %}" class="btn btn-secondary btn-sm">
+                                        View Lab Report
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+            <p>No requests currently in "{{ status|title }}" status.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

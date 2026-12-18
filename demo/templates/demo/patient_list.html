@@ -1,0 +1,93 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Patient Directory{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Registered Patients</h2>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Search and view patient medical files</div>
+        </div>
+        <a href="{% url 'demo:register_patient' %}" class="btn btn-primary btn-sm">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Register Patient
+        </a>
+    </div>
+
+    <!-- Search Bar -->
+    <form method="get" action="{% url 'demo:patient_list' %}" style="margin-bottom: 1.5rem;">
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end;">
+            <div style="flex: 2; min-width: 300px;">
+                <label class="form-label">Search (ID, Barcode, Name, Phone)</label>
+                <input type="text" name="search" class="form-control" placeholder="Type Patient ID, Barcode, Name, or Phone..." value="{{ search|default:'' }}" style="font-size: 0.95rem;">
+            </div>
+            <div style="min-width: 150px;">
+                <label class="form-label">Gender</label>
+                <select name="gender" class="form-select">
+                    <option value="">All</option>
+                    <option value="M" {% if gender == 'M' %}selected{% endif %}>Male</option>
+                    <option value="F" {% if gender == 'F' %}selected{% endif %}>Female</option>
+                </select>
+            </div>
+            <div style="min-width: 150px;">
+                <label class="form-label">From Date</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from|default:'' }}">
+            </div>
+            <div style="min-width: 150px;">
+                <label class="form-label">To Date</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to|default:'' }}">
+            </div>
+            <button type="submit" class="btn btn-secondary">Filter</button>
+            {% if search or gender or date_from or date_to %}
+                <a href="{% url 'demo:patient_list' %}" class="btn btn-secondary">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if patients %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Patient ID</th>
+                        <th>Full Name</th>
+                        <th>Specimen Barcode</th>
+                        <th>Gender</th>
+                        <th>Phone</th>
+                        <th>Registered Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for patient in patients %}
+                        <tr>
+                            <td style="font-weight: 700; color: var(--primary);">{{ patient.patient_id }}</td>
+                            <td style="font-weight: 600;">{{ patient.first_name }} {{ patient.last_name }}</td>
+                            <td><code style="color: var(--accent-purple); font-weight: 600;">{{ patient.specimen_barcode|default:"N/A" }}</code></td>
+                            <td>
+                                {% if patient.gender == 'M' %}Male{% elif patient.gender == 'F' %}Female{% else %}Other{% endif %}
+                            </td>
+                            <td>{{ patient.phone }}</td>
+                            <td style="font-size: 0.8rem; color: var(--text-muted);">{{ patient.created_at|date:"M d, Y" }}</td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <a href="{% url 'demo:patient_detail' patient_id=patient.patient_id %}" class="btn btn-secondary btn-sm">View Profile</a>
+                                    <a href="{% url 'demo:create_lab_request_for_patient' patient_id=patient.patient_id %}" class="btn btn-primary btn-sm">Order Test</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+            <p>No patients found{% if search %} matching "{{ search }}"{% endif %}.</p>
+            <a href="{% url 'demo:register_patient' %}" class="btn btn-primary btn-sm mt-4">Register New Patient</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

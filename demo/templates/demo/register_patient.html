@@ -1,0 +1,132 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}New Patient Registration{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+
+    <!-- Auto Patient ID Banner -->
+    <div class="card" style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.15), var(--bg-card-hover)); border-color: rgba(14, 165, 233, 0.3);">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="width: 44px; height: 44px; background: var(--primary); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: white;">
+                    <svg style="width: 24px; height: 24px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 012-2h2a2 2 0 012 2v1m-4 0h4"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.1rem; color: var(--text-main);">Automated Patient ID Generation</h3>
+                    <p style="font-size: 0.825rem; color: var(--text-muted);">Unique sequential identifier will be assigned automatically upon submission.</p>
+                </div>
+            </div>
+            <span class="badge badge-completed" style="font-size: 0.85rem; padding: 0.4rem 0.85rem;">Pattern: PAT-YYYY-NNNN</span>
+        </div>
+    </div>
+
+    <!-- Registration Form -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Patient Personal Information</h2>
+        </div>
+
+        <form method="post" action="{% url 'demo:register_patient' %}">
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name *</label>
+                    {{ form.first_name }}
+                    {% if form.first_name.errors %}
+                        <div style="color: var(--accent-rose); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.first_name.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name *</label>
+                    {{ form.last_name }}
+                    {% if form.last_name.errors %}
+                        <div style="color: var(--accent-rose); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.last_name.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.specimen_barcode.id_for_label }}">Specimen Barcode ID</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        {{ form.specimen_barcode }}
+                        <button type="button" id="gen_barcode_btn" class="btn btn-secondary btn-sm" style="white-space: nowrap;">Auto Barcode</button>
+                    </div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.35rem;">Scan patient specimen tube barcode or click Auto Barcode to generate.</div>
+                    {% if form.specimen_barcode.errors %}
+                        <div style="color: var(--accent-rose); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.specimen_barcode.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.gender.id_for_label }}">Gender *</label>
+                    {{ form.gender }}
+                    {% if form.gender.errors %}
+                        <div style="color: var(--accent-rose); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.gender.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.phone.id_for_label }}">Phone Number *</label>
+                    {{ form.phone }}
+                    {% if form.phone.errors %}
+                        <div style="color: var(--accent-rose); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.phone.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.email.id_for_label }}">Email Address (Optional)</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}
+                        <div style="color: var(--accent-rose); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.email.errors }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.address.id_for_label }}">Residential Address</label>
+                {{ form.address }}
+                {% if form.address.errors %}
+                    <div style="color: var(--accent-rose); font-size: 0.75rem; margin-top: 0.25rem;">{{ form.address.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                <a href="{% url 'demo:patient_list' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Register Patient & Generate ID
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const barcodeInput = document.querySelector('input[name="specimen_barcode"]');
+        const genBtn = document.getElementById('gen_barcode_btn');
+        
+        if (genBtn && barcodeInput) {
+            genBtn.addEventListener('click', function() {
+                const randomBarcode = 'SMP-' + Math.floor(10000000 + Math.random() * 90000000);
+                barcodeInput.value = randomBarcode;
+            });
+            if (!barcodeInput.value) {
+                genBtn.click();
+            }
+        }
+    });
+</script>
+{% endblock %}

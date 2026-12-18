@@ -1,0 +1,89 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Specimen Collection: {{ lab_request.request_id }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 700px; margin: 0 auto;">
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Collect Specimen Sample</h2>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                    Patient: <strong style="color: var(--text-main);">{{ lab_request.patient.first_name }} {{ lab_request.patient.last_name }}</strong> ({{ lab_request.patient.patient_id }})
+                </div>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'demo:collect_specimen' request_id=lab_request.request_id %}">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.specimen_type.id_for_label }}">Specimen Container / Type *</label>
+                {{ form.specimen_type }}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.barcode.id_for_label }}">Specimen Barcode ID *</label>
+                <div style="display: flex; gap: 0.5rem;">
+                    {{ form.barcode }}
+                    <button type="button" id="gen_barcode_btn" class="btn btn-secondary btn-sm" style="white-space: nowrap;">Auto Barcode</button>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.35rem;">Scan specimen tube barcode or click Auto Barcode to generate.</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.collected_at.id_for_label }}">Collection Date & Time *</label>
+                {{ form.collected_at }}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.notes.id_for_label }}">Specimen Collection Notes (Fasting status, tube color, etc.)</label>
+                {{ form.notes }}
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                <a href="{% url 'demo:lab_request_list' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Confirm Sample Collected
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const barcodeInput = document.querySelector('input[name="barcode"]');
+        const genBtn = document.getElementById('gen_barcode_btn');
+        
+        // Auto pre-fill current timestamp for collected_at if empty
+        const timeInput = document.querySelector('input[name="collected_at"]');
+        if (timeInput && !timeInput.value) {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            timeInput.value = `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        if (genBtn && barcodeInput) {
+            genBtn.addEventListener('click', function() {
+                const randomBarcode = 'SMP-' + Math.floor(10000000 + Math.random() * 90000000);
+                barcodeInput.value = randomBarcode;
+            });
+            // Auto generate initial barcode if empty
+            if (!barcodeInput.value) {
+                genBtn.click();
+            }
+        }
+    });
+</script>
+{% endblock %}

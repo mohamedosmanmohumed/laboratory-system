@@ -1,0 +1,296 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .stat-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .stat-value {
+        font-family: 'Outfit', sans-serif;
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--text-main);
+    }
+
+    .stat-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-weight: 600;
+    }
+
+    .quick-actions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+    }
+
+    .action-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.25rem;
+        text-decoration: none;
+        color: var(--text-main);
+        transition: all 0.25 ease;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .action-card:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px -5px rgba(14, 165, 233, 0.15);
+    }
+
+    .action-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+    }
+
+    .action-title {
+        font-family: 'Outfit', sans-serif;
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
+    .action-desc {
+        font-size: 0.825rem;
+        color: var(--text-muted);
+        line-height: 1.4;
+    }
+</style>
+
+<!-- Stat Cards -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(14, 165, 233, 0.15); color: var(--primary);">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+        </div>
+        <div>
+            <div class="stat-value">{{ total_patients }}</div>
+            <div class="stat-label">Total Patients</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--accent-amber);">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </div>
+        <div>
+            <div class="stat-value">{{ pending_requests }}</div>
+            <div class="stat-label">Pending Collection</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(139, 92, 246, 0.15); color: var(--accent-purple);">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L5.6 15.12a2 2 0 00-1.182.15l-1.609.804A2 2 0 002 17.862V19a2 2 0 002 2h16a2 2 0 002-2v-1.138a2 2 0 00-1.166-1.828l-1.406-.606z"/>
+            </svg>
+        </div>
+        <div>
+            <div class="stat-value">{{ collected_requests }}</div>
+            <div class="stat-label">Sample Collected</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald);">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </div>
+        <div>
+            <div class="stat-value">{{ completed_requests }}</div>
+            <div class="stat-label">Completed Reports</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Action Cards -->
+<div class="card-header">
+    <h2 class="card-title">Quick Operational Actions</h2>
+</div>
+<div class="quick-actions-grid">
+    <a href="{% url 'demo:register_patient' %}" class="action-card">
+        <div>
+            <div class="action-card-header">
+                <div class="action-title">1. Patient Registration</div>
+                <span class="badge badge-completed">Auto ID</span>
+            </div>
+            <p class="action-desc">Register walk-in or new clinic patients. System auto-assigns PAT-YYYY-XXXX code instantly.</p>
+        </div>
+        <div class="mt-4" style="color: var(--primary); font-size: 0.85rem; font-weight: 600;">Register Patient &rarr;</div>
+    </a>
+
+    <a href="{% url 'demo:create_lab_request' %}" class="action-card">
+        <div>
+            <div class="action-card-header">
+                <div class="action-title">2. Order Lab Tests</div>
+                <span class="badge badge-collected">Walk-in / Doctor</span>
+            </div>
+            <p class="action-desc">Create requests for standalone tests or comprehensive panels (e.g. LFT, RFT, CBC).</p>
+        </div>
+        <div class="mt-4" style="color: var(--primary); font-size: 0.85rem; font-weight: 600;">Create Request &rarr;</div>
+    </a>
+
+    <a href="{% url 'demo:lab_request_list' %}?status=pending" class="action-card">
+        <div>
+            <div class="action-card-header">
+                <div class="action-title">3. Sample Collection</div>
+                <span class="badge badge-pending">Queue</span>
+            </div>
+            <p class="action-desc">View pending requests, print barcodes, and mark specimens as collected.</p>
+        </div>
+        <div class="mt-4" style="color: var(--primary); font-size: 0.85rem; font-weight: 600;">View Queue &rarr;</div>
+    </a>
+
+    <a href="{% url 'demo:lab_test_list' %}" class="action-card">
+        <div>
+            <div class="action-card-header">
+                <div class="action-title">4. Lab Catalog & Panels</div>
+                <span class="badge badge-progress">{{ total_tests }} Active</span>
+            </div>
+            <p class="action-desc">Configure sub-tests, custom panels, units, and custom reference ranges.</p>
+        </div>
+        <div class="mt-4" style="color: var(--primary); font-size: 0.85rem; font-weight: 600;">Manage Catalog &rarr;</div>
+    </a>
+</div>
+
+<!-- Recent Requests Queue -->
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Recent Lab Requests</h2>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Active orders across all statuses</div>
+        </div>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <form method="get" style="display: flex; gap: 0.5rem; align-items: center;">
+                <select name="date_filter" class="form-select" style="padding: 0.4rem 0.75rem; font-size: 0.85rem; width: auto;">
+                    <option value="1" {% if date_filter == '1' %}selected{% endif %}>Last 24 hours</option>
+                    <option value="7" {% if date_filter == '7' %}selected{% endif %}>Last 7 days</option>
+                    <option value="30" {% if date_filter == '30' %}selected{% endif %}>Last 30 days</option>
+                    <option value="90" {% if date_filter == '90' %}selected{% endif %}>Last 90 days</option>
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+            </form>
+            {% if date_filter and date_filter != '7' %}
+                <a href="{% url 'demo:home' %}" class="btn btn-secondary btn-sm">Reset</a>
+            {% endif %}
+            <a href="{% url 'demo:lab_request_list' %}" class="btn btn-secondary btn-sm">View All Requests</a>
+        </div>
+    </div>
+
+    {% if recent_requests %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Request ID</th>
+                        <th>Patient</th>
+                        <th>Ordering Type</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in recent_requests %}
+                        <tr>
+                            <td style="font-weight: 700; color: var(--primary);">{{ req.request_id }}</td>
+                            <td>
+                                <div><strong>{{ req.patient.first_name }} {{ req.patient.last_name }}</strong></div>
+                                <div style="font-size: 0.75rem; color: var(--text-dim);">ID: {{ req.patient.patient_id }}</div>
+                            </td>
+                            <td>
+                                {% if req.request_type == 'doctor_ordered' %}
+                                    <span style="color: var(--accent-purple); font-weight: 500;">Dr. {{ req.doctor.name }}</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">Walk-in</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.priority == 'stat' %}
+                                    <span class="badge badge-stat">STAT</span>
+                                {% elif req.priority == 'urgent' %}
+                                    <span class="badge badge-pending">Urgent</span>
+                                {% else %}
+                                    <span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--border-color);">Routine</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if req.status == 'pending' %}
+                                    <span class="badge badge-pending">Pending Collection</span>
+                                {% elif req.status == 'sample_collected' %}
+                                    <span class="badge badge-collected">Sample Collected</span>
+                                {% elif req.status == 'in_progress' %}
+                                    <span class="badge badge-progress">In Progress</span>
+                                {% else %}
+                                    <span class="badge badge-completed">Completed</span>
+                                {% endif %}
+                            </td>
+                            <td style="font-size: 0.8rem; color: var(--text-muted);">{{ req.created_at|date:"M d, H:i" }}</td>
+                            <td>
+                                <a href="{% url 'demo:lab_request_detail' request_id=req.request_id %}" class="btn btn-secondary btn-sm">View Details</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+            <svg style="width: 48px; height: 48px; opacity: 0.4; margin-bottom: 1rem;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+            </svg>
+            <p>No lab requests created yet.</p>
+            <a href="{% url 'demo:create_lab_request' %}" class="btn btn-primary btn-sm mt-4">Create First Lab Request</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

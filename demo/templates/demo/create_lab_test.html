@@ -1,0 +1,175 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Configure New Lab Test / Panel{% endblock %}
+
+{% block content %}
+<div style="max-width: 850px; margin: 0 auto;">
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Lab Test & Reference Range Configuration</h2>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Define test parameters, units, reference range boundaries, or set up a master panel with sub-tests.</div>
+            </div>
+        </div>
+
+        {% if form.errors %}
+            <div style="background: rgba(244, 63, 94, 0.15); border: 1px solid var(--accent-rose); padding: 1rem 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; color: #fda4af;">
+                <strong style="color: var(--text-main); font-size: 0.95rem;">Form Submission Errors:</strong>
+                <ul style="margin-top: 0.5rem; padding-left: 1.25rem; font-size: 0.85rem;">
+                    {% for field, errors in form.errors.items %}
+                        <li><strong>{{ field|title }}:</strong> {{ errors|striptags }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'demo:create_lab_test' %}">
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.name.id_for_label }}">Test / Panel Name *</label>
+                    {{ form.name }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.code.id_for_label }}">Test Code (LOINC / Custom) *</label>
+                    {{ form.code }}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.category.id_for_label }}">Category *</label>
+                    {{ form.category }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.specimen_type.id_for_label }}">Required Specimen Type *</label>
+                    {{ form.specimen_type }}
+                </div>
+            </div>
+
+            <!-- Active Status & Panel Hierarchy Section -->
+            <div style="background: rgba(14, 165, 233, 0.08); border: 1px dashed rgba(14, 165, 233, 0.3); padding: 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem;">
+                <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--primary); margin-bottom: 0.75rem;">Panel & Hierarchy Settings</h3>
+
+                <div style="display: flex; gap: 2rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; cursor: pointer; color: var(--text-main);">
+                        {{ form.is_panel }}
+                        <span>Is Master Panel Package? (Groups sub-tests like RFT, LFT, CBC)</span>
+                    </label>
+
+                    <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; cursor: pointer; color: var(--accent-emerald);">
+                        <input type="checkbox" name="is_active" id="{{ form.is_active.id_for_label }}" checked style="width: 18px; height: 18px; accent-color: var(--accent-emerald);">
+                        <span>Active in Catalog</span>
+                    </label>
+                </div>
+
+                <div class="form-group" id="parent_panel_group" style="margin-bottom: 1rem;">
+                    <label class="form-label" for="{{ form.parent_panel.id_for_label }}">Parent Panel (If this item is a sub-test inside a panel):</label>
+                    {{ form.parent_panel }}
+                </div>
+
+                <!-- Sub-tests selection if creating a Panel -->
+                <div id="sub_tests_picker" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                    <label class="form-label" style="font-weight: 700; color: var(--text-main);">Select Sub-Tests to Include in this Master Panel Package:</label>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.65rem; max-height: 200px; overflow-y: auto; padding-right: 0.5rem; margin-top: 0.5rem;">
+                        {% for sub in available_sub_tests %}
+                            <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer;">
+                                <input type="checkbox" name="sub_test_ids" value="{{ sub.id }}" style="width: 16px; height: 16px; accent-color: var(--primary);">
+                                <div>
+                                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">{{ sub.name }}</div>
+                                    <div style="font-size: 0.7rem; color: var(--text-dim);">Code: {{ sub.code }}</div>
+                                </div>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reference Range Section -->
+            <div style="background: rgba(16, 185, 129, 0.08); border: 1px dashed rgba(16, 185, 129, 0.3); padding: 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem;">
+                <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--accent-emerald); margin-bottom: 0.75rem;">Normal Reference Range Boundaries</h3>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.normal_range_min.id_for_label }}">Minimum Normal Value</label>
+                        {{ form.normal_range_min }}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.normal_range_max.id_for_label }}">Maximum Normal Value</label>
+                        {{ form.normal_range_max }}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="{{ form.unit.id_for_label }}">Unit of Measurement</label>
+                        {{ form.unit }}
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="{{ form.normal_range_text.id_for_label }}">Qualitative / Text Reference Range (e.g., "Negative", "< 1:40")</label>
+                    {{ form.normal_range_text }}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.price.id_for_label }}">Price ($) *</label>
+                    {{ form.price }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.turnaround_time.id_for_label }}">Turnaround Time (Hours) *</label>
+                    {{ form.turnaround_time }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.description.id_for_label }}">Description / Instructions</label>
+                {{ form.description }}
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                <a href="{% url 'demo:lab_test_list' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Save Test Configuration
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const isPanelCheckbox = document.querySelector('input[name="is_panel"]');
+        const subTestsPicker = document.getElementById('sub_tests_picker');
+        const parentPanelGroup = document.getElementById('parent_panel_group');
+
+        function togglePanelFields() {
+            if (isPanelCheckbox) {
+                if (isPanelCheckbox.checked) {
+                    if (subTestsPicker) subTestsPicker.style.display = 'block';
+                    if (parentPanelGroup) parentPanelGroup.style.display = 'none';
+                } else {
+                    if (subTestsPicker) subTestsPicker.style.display = 'none';
+                    if (parentPanelGroup) parentPanelGroup.style.display = 'block';
+                }
+            }
+        }
+
+        if (isPanelCheckbox) {
+            isPanelCheckbox.addEventListener('change', togglePanelFields);
+            togglePanelFields();
+        }
+    });
+</script>
+{% endblock %}

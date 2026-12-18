@@ -1,0 +1,82 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Test Detail: {{ test.name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h2 class="card-title">{{ test.name }}</h2>
+                {% if test.is_panel %}
+                    <span class="badge badge-progress">PANEL PACKAGE</span>
+                {% else %}
+                    <span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-muted);">SINGLE TEST</span>
+                {% endif %}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Code: {{ test.code }} | Category: {{ test.get_category_display }}</div>
+        </div>
+        <a href="{% url 'demo:edit_lab_test' test_id=test.id %}" class="btn btn-secondary btn-sm">Edit Configuration</a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div style="background: rgba(15, 23, 42, 0.5); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Required Specimen</div>
+            <div style="font-weight: 600; font-size: 1rem; margin-top: 0.25rem;">{{ test.specimen_type }}</div>
+        </div>
+
+        <div style="background: rgba(15, 23, 42, 0.5); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Reference Range</div>
+            <div style="font-weight: 600; font-size: 1rem; margin-top: 0.25rem; color: #6ee7b7;">
+                {% if test.is_panel %}See Sub-tests Below{% else %}{{ test.get_reference_range_display }}{% endif %}
+            </div>
+        </div>
+
+        <div style="background: rgba(15, 23, 42, 0.5); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+            <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Price & Turnaround</div>
+            <div style="font-weight: 600; font-size: 1rem; margin-top: 0.25rem;">${{ test.price }} ({{ test.turnaround_time }} Hours)</div>
+        </div>
+    </div>
+
+    {% if test.is_panel %}
+        <div class="card-header" style="margin-top: 1rem;">
+            <h3 class="card-title" style="font-size: 1rem; color: var(--primary);">Associated Sub-Tests in this Panel</h3>
+            <a href="{% url 'demo:create_lab_test' %}" class="btn btn-secondary btn-sm">Add Sub-Test</a>
+        </div>
+
+        {% if sub_tests %}
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Sub-Test Code</th>
+                            <th>Sub-Test Name</th>
+                            <th>Reference Range</th>
+                            <th>Unit</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sub in sub_tests %}
+                            <tr>
+                                <td style="font-weight: 700; color: var(--primary);">{{ sub.code }}</td>
+                                <td style="font-weight: 600;">{{ sub.name }}</td>
+                                <td style="font-weight: 600; color: #6ee7b7;">{{ sub.get_reference_range_display }}</td>
+                                <td>{{ sub.unit|default:"-" }}</td>
+                                <td>
+                                    <a href="{% url 'demo:edit_lab_test' test_id=sub.id %}" class="btn btn-secondary btn-sm">Edit Range</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 2rem; color: var(--text-muted); background: rgba(0,0,0,0.2); border-radius: var(--radius-md);">
+                <p>No sub-tests assigned to this panel yet.</p>
+                <a href="{% url 'demo:create_lab_test' %}" class="btn btn-primary btn-sm mt-4">Create Sub-Test & Link to {{ test.name }}</a>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Doctor Registry{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Registered Referring Doctors</h2>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Physicians who order diagnostic tests</div>
+        </div>
+        <a href="{% url 'demo:create_doctor' %}" class="btn btn-primary btn-sm">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add Doctor
+        </a>
+    </div>
+
+    {% if doctors %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Doctor Name</th>
+                        <th>License Number</th>
+                        <th>Specialty</th>
+                        <th>Contact Phone</th>
+                        <th>Registered Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in doctors %}
+                        <tr>
+                            <td style="font-weight: 700; color: var(--text-main);">Dr. {{ doc.name }}</td>
+                            <td style="font-weight: 600; color: var(--primary);">{{ doc.license_number }}</td>
+                            <td>{{ doc.specialty }}</td>
+                            <td>{{ doc.phone }}</td>
+                            <td style="font-size: 0.8rem; color: var(--text-muted);">{{ doc.created_at|date:"M d, Y" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+            <p>No referring doctors registered yet.</p>
+            <a href="{% url 'demo:create_doctor' %}" class="btn btn-primary btn-sm mt-4">Add First Doctor</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

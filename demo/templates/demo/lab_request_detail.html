@@ -1,0 +1,139 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Lab Order: {{ lab_request.request_id }}{% endblock %}
+
+{% block content %}
+<!-- Workflow Status Timeline -->
+<div class="card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, var(--bg-card-hover), var(--bg-card));">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h1 style="font-family: 'Outfit', sans-serif; font-size: 1.4rem; font-weight: 700; color: var(--text-main);">Order {{ lab_request.request_id }}</h1>
+                {% if lab_request.priority == 'stat' %}
+                    <span class="badge badge-stat">STAT Emergency</span>
+                {% endif %}
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                Patient: <strong style="color: var(--text-main);">{{ lab_request.patient.first_name }} {{ lab_request.patient.last_name }}</strong> ({{ lab_request.patient.patient_id }})
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <a href="{% url 'demo:print_report' request_id=lab_request.request_id %}" target="_blank" class="btn btn-secondary">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+                </svg>
+                Print PDF Report
+            </a>
+            {% if lab_request.status == 'pending' %}
+                <a href="{% url 'demo:collect_specimen' request_id=lab_request.request_id %}" class="btn btn-primary">Collect Specimen</a>
+            {% elif lab_request.status == 'sample_collected' %}
+                <a href="{% url 'demo:start_processing' request_id=lab_request.request_id %}" class="btn btn-success">Start Processing</a>
+            {% elif lab_request.status == 'in_progress' %}
+                <a href="{% url 'demo:enter_results' request_id=lab_request.request_id %}" class="btn btn-primary" style="background: var(--accent-purple); border: none;">Enter Test Results</a>
+            {% else %}
+                <span class="badge badge-completed" style="font-size: 0.85rem; padding: 0.5rem 1rem;">Report Finalized & Verified</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Step Progress Bar -->
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; position: relative;">
+        <div style="padding: 0.75rem; border-radius: var(--radius-sm); background: {% if lab_request.status == 'pending' or lab_request.status == 'sample_collected' or lab_request.status == 'in_progress' or lab_request.status == 'completed' %}rgba(14, 165, 233, 0.2){% else %}rgba(255,255,255,0.05){% endif %}; border: 1px solid {% if lab_request.status == 'pending' %}var(--primary){% else %}transparent{% endif %}; text-align: center;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary);">STEP 1</div>
+            <div style="font-size: 0.85rem; font-weight: 600;">Registered</div>
+        </div>
+
+        <div style="padding: 0.75rem; border-radius: var(--radius-sm); background: {% if lab_request.status == 'sample_collected' or lab_request.status == 'in_progress' or lab_request.status == 'completed' %}rgba(14, 165, 233, 0.2){% else %}rgba(255,255,255,0.05){% endif %}; border: 1px solid {% if lab_request.status == 'sample_collected' %}var(--primary){% else %}transparent{% endif %}; text-align: center;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary);">STEP 2</div>
+            <div style="font-size: 0.85rem; font-weight: 600;">Sample Collected</div>
+        </div>
+
+        <div style="padding: 0.75rem; border-radius: var(--radius-sm); background: {% if lab_request.status == 'in_progress' or lab_request.status == 'completed' %}rgba(139, 92, 246, 0.2){% else %}rgba(255,255,255,0.05){% endif %}; border: 1px solid {% if lab_request.status == 'in_progress' %}var(--accent-purple){% else %}transparent{% endif %}; text-align: center;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--accent-purple);">STEP 3</div>
+            <div style="font-size: 0.85rem; font-weight: 600;">In Processing</div>
+        </div>
+
+        <div style="padding: 0.75rem; border-radius: var(--radius-sm); background: {% if lab_request.status == 'completed' %}rgba(16, 185, 129, 0.2){% else %}rgba(255,255,255,0.05){% endif %}; border: 1px solid {% if lab_request.status == 'completed' %}var(--accent-emerald){% else %}transparent{% endif %}; text-align: center;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--accent-emerald);">STEP 4</div>
+            <div style="font-size: 0.85rem; font-weight: 600;">Completed</div>
+        </div>
+    </div>
+</div>
+
+<!-- Specimen Info Banner if collected -->
+{% if lab_request.specimen %}
+    <div class="card" style="background: rgba(14, 165, 233, 0.05); border-color: rgba(14, 165, 233, 0.2); padding: 1rem 1.25rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <strong style="color: var(--primary);">Specimen Barcode:</strong> {{ lab_request.specimen.barcode }} | 
+                <strong>Type:</strong> {{ lab_request.specimen.specimen_type }}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+                Collected at: {{ lab_request.specimen.collected_at|date:"M d, Y H:i" }}
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+<!-- Ordered Tests & Measured Results Table -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Diagnostic Test Results & Reference Ranges</h2>
+    </div>
+
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Test Name</th>
+                    <th>Code</th>
+                    <th>Measured Value</th>
+                    <th>Unit</th>
+                    <th>Reference Range</th>
+                    <th>Validation Flag</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in lab_request.request_items.all %}
+                    <tr>
+                        <td style="font-weight: 600;">
+                            {{ item.lab_test.name }}
+                            {% if item.lab_test.parent_panel %}
+                                <div style="font-size: 0.75rem; color: var(--accent-purple);">Panel: {{ item.lab_test.parent_panel.name }}</div>
+                            {% endif %}
+                        </td>
+                        <td style="font-weight: 700; color: var(--primary);">{{ item.lab_test.code }}</td>
+                        <td>
+                            {% if item.result %}
+                                <strong style="font-size: 1.05rem; color: var(--text-main);">{{ item.result.value }}</strong>
+                            {% else %}
+                                <span style="color: var(--text-dim); font-style: italic;">Pending Entry</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.lab_test.unit|default:"-" }}</td>
+                        <td style="color: #6ee7b7; font-weight: 500;">
+                            {{ item.lab_test.get_reference_range_display }}
+                        </td>
+                        <td>
+                            {% if item.result %}
+                                {% if item.result.flag == 'normal' %}
+                                    <span class="badge badge-completed">NORMAL</span>
+                                {% elif item.result.flag == 'high' %}
+                                    <span class="badge badge-stat">HIGH &uarr;</span>
+                                {% elif item.result.flag == 'low' %}
+                                    <span class="badge badge-pending">LOW &darr;</span>
+                                {% else %}
+                                    <span class="badge" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color);">{{ item.result.flag|upper }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-dim); border: 1px solid var(--border-color);">AWAITING RESULT</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

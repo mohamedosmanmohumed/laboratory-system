@@ -1,0 +1,221 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Create Diagnostic Request{% endblock %}
+
+{% block content %}
+<div style="max-width: 950px; margin: 0 auto;">
+
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">New Laboratory Order</h2>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Register walk-in or doctor-ordered test requests with granular test selection</div>
+            </div>
+        </div>
+
+        <form method="post" action="{% if patient %}{% url 'demo:create_lab_request_for_patient' patient_id=patient.patient_id %}{% else %}{% url 'demo:create_lab_request' %}{% endif %}">
+            {% csrf_token %}
+
+            <!-- Patient Selection Section -->
+            <div style="background: var(--bg-card-hover); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 1.5rem;">
+                <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--text-main); margin-bottom: 0.75rem;">1. Patient Selection</h3>
+                
+                {% if patient %}
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <div style="font-weight: 700; font-size: 1.1rem; color: var(--primary);">{{ patient.first_name }} {{ patient.last_name }}</div>
+                            <div style="font-size: 0.85rem; color: var(--text-muted);">Patient ID: <strong>{{ patient.patient_id }}</strong> | Specimen Barcode: <strong style="color: var(--accent-purple);">{{ patient.specimen_barcode|default:"N/A" }}</strong></div>
+                        </div>
+                        <input type="hidden" name="patient" value="{{ patient.id }}">
+                        <span class="badge badge-completed">Selected Patient</span>
+                    </div>
+                {% else %}
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="patient_select">Select Patient *</label>
+                        <select name="patient" id="patient_select" class="form-select" required>
+                            <option value="">-- Choose Registered Patient --</option>
+                            {% for p in patients %}
+                                <option value="{{ p.id }}">{{ p.patient_id }} - {{ p.first_name }} {{ p.last_name }} (Barcode: {{ p.specimen_barcode|default:"N/A" }})</option>
+                            {% endfor %}
+                        </select>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.35rem;">
+                            Patient not listed? <a href="{% url 'demo:register_patient' %}" style="color: var(--primary);">Register New Patient First</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Request Meta Section -->
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.request_type.id_for_label }}">Request Origin *</label>
+                    {{ form.request_type }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.doctor.id_for_label }}">Ordering Doctor (Optional for Walk-in)</label>
+                    {{ form.doctor }}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="{{ form.priority.id_for_label }}">Priority Level *</label>
+                    {{ form.priority }}
+                </div>
+            </div>
+
+            <!-- Test & Selective Panel Selection Grid -->
+            <div style="margin-bottom: 1.5rem;">
+                <div style="margin-bottom: 1rem;">
+                    <label class="form-label" style="font-size: 1rem; color: var(--text-main); margin-bottom: 0.25rem;">2. Select Tests & Master Panels *</label>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">Choose custom master panels/profiles or select individual tests below.</p>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 1.5rem; max-height: 520px; overflow-y: auto; padding-right: 0.5rem;">
+                    
+                    <!-- MASTER PANELS & PROFILES SECTION -->
+                    {% if panels %}
+                        <div>
+                            <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--accent-purple); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                                Master Panels & Custom Profiles
+                            </h4>
+
+                            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+                                {% for test in panels %}
+                                    <div class="panel-box" style="background: var(--bg-card-hover); border: 1px solid rgba(139, 92, 246, 0.4); border-radius: var(--radius-md); padding: 1rem;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
+                                            <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; margin: 0;">
+                                                <input type="checkbox"
+                                                       class="panel-master-checkbox"
+                                                       data-panel-id="{{ test.id }}"
+                                                       name="test_ids"
+                                                       value="{{ test.id }}"
+                                                       style="width: 18px; height: 18px; accent-color: var(--accent-purple);">
+                                                <div>
+                                                    <div style="font-weight: 700; font-size: 1rem; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                                                        {{ test.name }}
+                                                        <span class="badge badge-progress" style="font-size: 0.65rem;">MASTER PANEL</span>
+                                                    </div>
+                                                    <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem;">
+                                                        Code: {{ test.code }} | Price: ${{ test.price }}
+                                                    </div>
+                                                </div>
+                                            </label>
+                                            <span style="font-size: 0.75rem; color: var(--accent-purple); font-weight: 600;">
+                                                {{ test.sub_tests.count }} Sub-tests
+                                            </span>
+                                        </div>
+
+                                        <!-- Sub-Tests Checkbox List -->
+                                        {% if test.sub_tests.all %}
+                                            <div style="padding-left: 1.5rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.65rem;">
+                                                {% for sub in test.sub_tests.all %}
+                                                    <label style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; transition: all 0.2s ease;">
+                                                        <input type="checkbox"
+                                                               class="sub-test-checkbox panel-child-{{ test.id }}"
+                                                               name="test_ids"
+                                                               value="{{ sub.id }}"
+                                                               style="width: 16px; height: 16px; accent-color: var(--primary);">
+                                                        <div>
+                                                            <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-main);">{{ sub.name }}</div>
+                                                            <div style="font-size: 0.7rem; color: var(--text-dim);">Code: {{ sub.code }} | Range: {{ sub.get_reference_range_display }}</div>
+                                                        </div>
+                                                    </label>
+                                                {% endfor %}
+                                            </div>
+                                        {% else %}
+                                            <div style="padding-left: 1.5rem; font-size: 0.8rem; color: var(--text-muted); font-style: italic;">
+                                                Package profile ready. Checking this panel orders the complete package.
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- STANDALONE TESTS SECTION -->
+                    {% if standalone_tests %}
+                        <div>
+                            <h4 style="font-size: 0.85rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem;">
+                                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                                Individual / Standalone Lab Tests
+                            </h4>
+
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.75rem;">
+                                {% for test in standalone_tests %}
+                                    <label style="display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.85rem 1rem; background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; transition: all 0.2s ease;">
+                                        <input type="checkbox" name="test_ids" value="{{ test.id }}" style="margin-top: 0.2rem; width: 18px; height: 18px; accent-color: var(--primary);">
+                                        <div>
+                                            <div style="font-weight: 600; font-size: 0.95rem; color: var(--text-main);">
+                                                {{ test.name }}
+                                            </div>
+                                            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">
+                                                Code: {{ test.code }} | Price: ${{ test.price }} | Unit: {{ test.unit|default:"N/A" }}
+                                            </div>
+                                        </div>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="{{ form.clinical_notes.id_for_label }}">Clinical Notes / Diagnosis Context</label>
+                {{ form.clinical_notes }}
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem;">
+                <a href="{% url 'demo:lab_request_list' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Submit Lab Order
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Master Panel Checkbox Toggle Sub-tests
+        const masterCheckboxes = document.querySelectorAll('.panel-master-checkbox');
+
+        masterCheckboxes.forEach(master => {
+            const panelId = master.getAttribute('data-panel-id');
+            const children = document.querySelectorAll(`.panel-child-${panelId}`);
+
+            master.addEventListener('change', function() {
+                children.forEach(child => {
+                    child.checked = master.checked;
+                });
+            });
+
+            children.forEach(child => {
+                child.addEventListener('change', function() {
+                    const allChecked = Array.from(children).every(c => c.checked);
+                    const someChecked = Array.from(children).some(c => c.checked);
+                    
+                    if (allChecked) {
+                        master.checked = true;
+                        master.indeterminate = false;
+                    } else if (someChecked) {
+                        master.checked = false;
+                        master.indeterminate = true;
+                    } else {
+                        master.checked = false;
+                        master.indeterminate = false;
+                    }
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}

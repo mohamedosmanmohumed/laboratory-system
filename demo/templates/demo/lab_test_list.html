@@ -1,0 +1,103 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Lab Catalog & Panel Management{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div>
+            <h2 class="card-title">Technician Test & Panel Catalog</h2>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">Configure tests, group custom panels (e.g. LFT, RFT), and set normal reference ranges.</div>
+        </div>
+        <a href="{% url 'demo:create_lab_test' %}" class="btn btn-primary btn-sm">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Add New Test / Panel
+        </a>
+    </div>
+
+    <!-- Filter Bar -->
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem; background: var(--bg-card-hover); padding: 0.75rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <a href="{% url 'demo:lab_test_list' %}" class="btn btn-sm {% if not category and not show_panels %}btn-primary{% else %}btn-secondary{% endif %}">All Items</a>
+        <a href="{% url 'demo:lab_test_list' %}?panels=true" class="btn btn-sm {% if show_panels %}btn-primary{% else %}btn-secondary{% endif %}">Panels Only</a>
+
+        <span style="border-right: 1px solid var(--border-color); margin: 0 0.25rem;"></span>
+
+        {% for cat_code, cat_name in categories %}
+            <a href="{% url 'demo:lab_test_list' %}?category={{ cat_code }}" class="btn btn-sm {% if category == cat_code %}btn-primary{% else %}btn-secondary{% endif %}">
+                {{ cat_name }}
+            </a>
+        {% endfor %}
+    </div>
+
+    {% if tests %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Reference Range</th>
+                        <th>Unit</th>
+                        <th>Price</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for test in tests %}
+                        <tr>
+                            <td style="font-weight: 700; color: var(--primary);">{{ test.code }}</td>
+                            <td>
+                                <div>
+                                    <a href="{% url 'demo:lab_test_detail' test_id=test.id %}" style="color: var(--text-main); font-weight: 600; text-decoration: none;">
+                                        {{ test.name }}
+                                    </a>
+                                </div>
+                                {% if test.parent_panel %}
+                                    <div style="font-size: 0.75rem; color: var(--accent-purple);">Sub-test of: {{ test.parent_panel.name }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if test.is_panel %}
+                                    <span class="badge badge-progress" style="font-size: 0.7rem;">PANEL PACKAGE</span>
+                                {% else %}
+                                    <span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-muted); font-size: 0.7rem; border: 1px solid var(--border-color);">SUB / TEST</span>
+                                {% endif %}
+                                {% if not test.is_active %}
+                                    <span class="badge badge-stat" style="font-size: 0.65rem; margin-left: 0.25rem;">INACTIVE</span>
+                                {% else %}
+                                    <span class="badge badge-completed" style="font-size: 0.65rem; margin-left: 0.25rem;">ACTIVE</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-transform: capitalize;">{{ test.get_category_display }}</td>
+                            <td>
+                                {% if test.is_panel %}
+                                    <span style="font-size: 0.8rem; color: var(--text-dim);">Contains sub-tests</span>
+                                {% else %}
+                                    <span style="font-weight: 600; color: #6ee7b7;">{{ test.get_reference_range_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ test.unit|default:"-" }}</td>
+                            <td style="font-weight: 600;">${{ test.price }}</td>
+                            <td>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <a href="{% url 'demo:edit_lab_test' test_id=test.id %}" class="btn btn-secondary btn-sm">Edit Config</a>
+                                    <a href="{% url 'demo:lab_test_detail' test_id=test.id %}" class="btn btn-secondary btn-sm">View</a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div style="text-align: center; padding: 3rem; color: var(--text-muted);">
+            <p>No lab tests found in this filter.</p>
+            <a href="{% url 'demo:create_lab_test' %}" class="btn btn-primary btn-sm mt-4">Create Test / Panel</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

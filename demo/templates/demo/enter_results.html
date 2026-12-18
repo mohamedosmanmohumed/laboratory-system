@@ -1,0 +1,158 @@
+{% extends 'demo/base.html' %}
+
+{% block page_title %}Dynamic Result Entry: {{ lab_request.request_id }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+
+    <!-- Request Info Header -->
+    <div class="card" style="background: linear-gradient(135deg, var(--bg-card-hover), var(--bg-card)); border-color: rgba(139, 92, 246, 0.4);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <h2 class="card-title">Order {{ lab_request.request_id }} Results Entry</h2>
+                    <span class="badge badge-progress">DYNAMIC SUB-TEST ENTRY</span>
+                </div>
+                <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.35rem;">
+                    Patient: <strong style="color: var(--text-main);">{{ lab_request.patient.first_name }} {{ lab_request.patient.last_name }}</strong> ({{ lab_request.patient.patient_id }})
+                </div>
+            </div>
+
+            <div style="text-align: right;">
+                <div style="font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase;">Specimen Tube</div>
+                <div style="font-weight: 700; color: var(--primary);">{{ lab_request.specimen.barcode|default:"N/A" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Entry Form -->
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h3 class="card-title">Enter Sub-Test Values & Real-Time Automated Validation</h3>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                    Type measured values below. The system automatically compares inputs against technician reference ranges and flags abnormalities live.
+                </div>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'demo:enter_results' request_id=lab_request.request_id %}" id="results_form">
+            {% csrf_token %}
+
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                {% for item in items %}
+                    <div class="test-entry-row" 
+                         data-item-id="{{ item.id }}" 
+                         data-min="{{ item.lab_test.normal_range_min|default:'' }}" 
+                         data-max="{{ item.lab_test.normal_range_max|default:'' }}"
+                         style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; transition: all 0.2s ease;">
+                        
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.85rem;">
+                            <div>
+                                <div style="font-weight: 700; font-size: 1rem; color: var(--text-main);">
+                                    {{ item.lab_test.name }}
+                                </div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem;">
+                                    Code: <strong>{{ item.lab_test.code }}</strong>
+                                    {% if item.lab_test.parent_panel %}
+                                        | Panel Package: <span style="color: var(--accent-purple); font-weight: 600;">{{ item.lab_test.parent_panel.name }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div style="text-align: right;">
+                                <div style="font-size: 0.75rem; color: var(--text-dim);">Reference Range:</div>
+                                <div style="font-weight: 600; color: #6ee7b7; font-size: 0.85rem;">
+                                    {{ item.lab_test.get_reference_range_display }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 120px 180px; gap: 1rem; align-items: center;">
+                            <!-- Input Field -->
+                            <div>
+                                <input type="text" 
+                                       name="value_{{ item.id }}" 
+                                       id="input_value_{{ item.id }}" 
+                                       class="form-control result-input" 
+                                       placeholder="Enter value..."
+                                       autocomplete="off" 
+                                       required>
+                            </div>
+
+                            <!-- Unit Display -->
+                            <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">
+                                {{ item.lab_test.unit|default:"Unit N/A" }}
+                            </div>
+
+                            <!-- Live Validation Badge Indicator -->
+                            <div id="flag_badge_{{ item.id }}" style="display: flex; align-items: center; justify-content: flex-end;">
+                                <span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-dim); border: 1px solid var(--border-color);">AWAITING VALUE</span>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 2rem;">
+                <a href="{% url 'demo:lab_request_detail' request_id=lab_request.request_id %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary" style="background: var(--accent-emerald); border: none;">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Save Results & Complete Validation
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const rows = document.querySelectorAll('.test-entry-row');
+
+        rows.forEach(row => {
+            const itemId = row.getAttribute('data-item-id');
+            const minValStr = row.getAttribute('data-min');
+            const maxValStr = row.getAttribute('data-max');
+            const inputField = document.getElementById(`input_value_${itemId}`);
+            const badgeContainer = document.getElementById(`flag_badge_${itemId}`);
+
+            const hasNumericMinMax = minValStr !== '' && maxValStr !== '';
+            const minVal = parseFloat(minValStr);
+            const maxVal = parseFloat(maxValStr);
+
+            inputField.addEventListener('input', function() {
+                const valStr = this.value.trim();
+
+                if (valStr === '') {
+                    badgeContainer.innerHTML = `<span class="badge" style="background: rgba(255,255,255,0.05); color: var(--text-dim); border: 1px solid var(--border-color);">AWAITING VALUE</span>`;
+                    row.style.borderColor = 'var(--border-color)';
+                    return;
+                }
+
+                if (hasNumericMinMax && !isNaN(valStr)) {
+                    const numVal = parseFloat(valStr);
+
+                    if (numVal < minVal) {
+                        badgeContainer.innerHTML = `<span class="badge badge-pending" style="font-size: 0.8rem;">LOW &darr; (${numVal} < ${minVal})</span>`;
+                        row.style.borderColor = 'var(--accent-amber)';
+                    } else if (numVal > maxVal) {
+                        badgeContainer.innerHTML = `<span class="badge badge-stat" style="font-size: 0.8rem;">HIGH &uarr; (${numVal} > ${maxVal})</span>`;
+                        row.style.borderColor = 'var(--accent-rose)';
+                    } else {
+                        badgeContainer.innerHTML = `<span class="badge badge-completed" style="font-size: 0.8rem;">NORMAL &#10004;</span>`;
+                        row.style.borderColor = 'var(--accent-emerald)';
+                    }
+                } else {
+                    // Qualitative / Non-numeric fallback validation
+                    badgeContainer.innerHTML = `<span class="badge badge-collected">ENTERED</span>`;
+                    row.style.borderColor = 'var(--primary)';
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}
